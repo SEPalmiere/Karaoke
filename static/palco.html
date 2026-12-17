@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palmiere_Karaoke — Palco</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0d0b16;--fg:#ece9f7;--mut:#9a93b5;--acc:#ff4fd8;--acc2:#7a5cff;--hl:#ffe14d;--ok:#3dffa8}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:radial-gradient(1400px 700px at 15% -10%,#2a1446 0,transparent 60%),radial-gradient(1000px 600px at 110% 110%,#0f2a4a 0,transparent 55%),var(--bg);color:var(--fg);font-family:Outfit,system-ui,sans-serif;overflow:hidden;cursor:none}
+  .top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:2.5vh 4vw;font-size:clamp(16px,2vw,30px)}
+  .top .tit b{color:var(--acc)}.top .cantor{color:var(--hl);font-weight:800}
+  .live{text-align:right}.live b{font-size:clamp(30px,5vw,80px);font-weight:800;background:linear-gradient(135deg,var(--ok),#5cc8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .live small{display:block;color:var(--mut);font-size:.5em}
+  .letra{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3vh;padding:0 5vw;text-align:center}
+  .prev,.next{color:var(--mut);font-size:clamp(20px,3vw,48px);opacity:.75}
+  .cur{font-size:clamp(40px,6.5vw,120px);font-weight:800;line-height:1.2}
+  .cur span{--c:var(--hl);--b:rgba(255,255,255,.95);background:linear-gradient(90deg,var(--c) var(--p,0%),var(--b) var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent;margin:0 .14em}
+  .cur span.v-s{--c:#5cc8ff;--b:rgba(175,220,255,.8);font-style:italic}.cur span.v-ps{--c:#ff8ad8;--b:rgba(255,210,240,.9)}
+  .rom{color:var(--mut);font-size:clamp(18px,2.6vw,42px);margin-top:-1vh}
+  .cd.num{font-size:clamp(120px,22vw,340px);font-weight:800;letter-spacing:0;color:var(--hl)}
+  .live i{display:block;font-style:normal;font-weight:800;font-size:.55em}.live .ok{color:var(--ok)}.live .up{color:#7fe0ff}.live .dn{color:#ff9ad5}
+  .cd{color:var(--acc);font-size:clamp(30px,5vw,80px);letter-spacing:.3em}
+  .bar{position:fixed;left:0;bottom:0;height:8px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
+  .ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:rgba(13,11,22,.9);text-align:center;padding:4vw}
+  .ov.on{display:flex}
+  .ov .big{font-size:clamp(80px,16vw,260px);font-weight:800;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ov .txt{font-size:clamp(24px,3.6vw,60px)}.ov .txt b{color:var(--hl)}
+  .ov .sub{color:var(--mut);font-size:clamp(18px,2.2vw,36px)}
+  table{font-size:clamp(20px,2.6vw,44px);border-collapse:collapse}td{padding:.3em .8em}td.n{font-weight:800;color:var(--ok)}
+  .espera{color:var(--mut);font-size:clamp(20px,2.6vw,40px)}
+</style>
+</head>
+<body>
+<div class="top"><div class="tit" id="tit">Palmiere<b>_Karaoke</b></div><div class="live" id="live"></div></div>
+<div class="letra" id="letra"><div class="espera">Aguardando a música… (deixe esta janela na TV / 2º monitor e pressione F11)</div></div>
+<div class="bar" id="bar"></div>
+<div class="ov" id="ov"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ch = 'BroadcastChannel' in window ? new BroadcastChannel('pk_palco') : null;
+let chave = '', ovAte = 0, cantor = '';
+function overlay(html, ms) { const o = $('#ov'); o.innerHTML = html; o.classList.add('on'); ovAte = ms ? performance.now() + ms : Infinity; }
+setInterval(() => { if (performance.now() > ovAte) { $('#ov').classList.remove('on'); ovAte = Infinity; } }, 200);
+if (!ch) $('#letra').innerHTML = '<div class="espera">Este navegador não suporta a 2ª tela.</div>';
+ch && (ch.onmessage = ({ data: m }) => {
+  if (m.tipo === 'musica') {
+    cantor = m.cantor || '';
+    $('#tit').innerHTML = `${cantor ? `<span class="cantor">${esc(cantor)}</span> · ` : ''}${esc(m.titulo)} <small style="color:var(--mut)">${esc(m.artista && m.artista !== 'Sem artista' ? m.artista : '')}</small>`;
+    chave = '';
+  } else if (m.tipo === 'estado') {
+    const k = (m.words ? m.words.map(w => w.w).join(' ') : '#' + m.next) + '|' + m.prev;
+    if (k !== chave) {
+      chave = k;
+      $('#letra').innerHTML = m.words
+        ? `<div class="prev">${esc(m.prev)}</div><div class="cur">${m.words.map(w => `<span class="v-${w.v || 'p'}">${esc(w.w)}</span>`).join('')}</div>${m.words.some(w => w.r) ? `<div class="rom">${m.words.map(w => esc(w.r)).join(' ')}</div>` : ''}<div class="next">${esc(m.next)}</div>`
+        : `<div class="cd" id="cd">♪ ♪ ♪</div><div class="next">${esc(m.next)}</div>`;
+    }
+    if (m.words) { const sp = document.querySelectorAll('.cur span'); m.words.forEach((w, i) => sp[i] && sp[i].style.setProperty('--p', (w.p * 100).toFixed(1) + '%')); }
+    else if ($('#cd')) { const c = $('#cd'), n = /^[123]$/.test(m.cd || ''); if (c.textContent !== (m.cd || '♪ ♪ ♪')) { c.textContent = m.cd || '♪ ♪ ♪'; c.classList.toggle('num', n); } }
+    const tom = m.tom == null ? '' : m.tom === 0 ? '<i class="ok">✔ no tom</i>' : m.tom > 0 ? '<i class="up">⬆ suba o tom</i>' : '<i class="dn">⬇ desça o tom</i>';
+    $('#live').innerHTML = m.live != null ? `<b>${m.live}</b><small>afinação ao vivo</small>${tom}` : '';
+    $('#bar').style.width = m.dur ? (100 * m.t / m.dur).toFixed(2) + '%' : 0;
+  } else if (m.tipo === 'anuncio') {
+    overlay(`<div class="sub">Agora no palco</div><div class="txt"><b>${esc(m.cantor)}</b></div><div class="txt">${esc(m.titulo)}</div><div class="sub">${esc(m.artista || '')}${m.proximo ? ` · próximo: ${esc(m.proximo)}` : ''}</div>`, 4000);
+  } else if (m.tipo === 'contagem') {
+    if (m.n > 0) overlay(`${m.msg ? `<div class="txt">${m.msg}</div>` : ''}<div class="big">${m.n}</div>`, 1500);
+    else $('#ov').classList.remove('on');
+  } else if (m.tipo === 'nota') {
+    overlay(`<div class="txt"><b>${esc(m.cantor)}</b></div><div class="big">${m.nota}</div><div class="sub">${esc(m.titulo || '')}${m.posicao ? ` · ${m.posicao}º no placar` : ''}</div>`, 7000);
+  } else if (m.tipo === 'fim') {
+    const r = m.ranking || [];
+    overlay(`<div class="txt">🎉 Fim da festa!</div>${r.length ? `<table>${r.map((x, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(x.cantor)}</td><td class="n">${x.media}</td></tr>`).join('')}</table>` : ''}`, 0);
+  }
+});
+document.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); });
+</script>
+</body>
+</html>

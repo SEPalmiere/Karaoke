@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palmiere_Karaoke</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">🎤</div>
+    <div><h1>Palmiere<span>_Karaoke</span></h1><small id="status">verificando sistema…</small></div>
+    <button class="btn mini" id="cfgAbrir" title="Configurações (GPU/CPU, modelos)">⚙</button>
+  </div>
+  <nav class="tabs">
+    <button class="tabbtn active" data-tab="prep">🎛️ Preparação</button>
+    <button class="tabbtn" data-tab="karaoke">🎤 Karaokê</button>
+    <button class="tabbtn" data-tab="festa">🎉 Festa</button>
+    <button class="tabbtn" data-tab="treino">🎓 Treino de Canto</button>
+    <button class="tabbtn" data-tab="aula">📚 Aprendendo a cantar</button>
+    <button class="tabbtn" data-tab="progresso">📈 Meu progresso</button>
+    <button class="tabbtn" data-tab="audio" id="tabAudioBtn">🎚️ Áudio</button>
+  </nav>
+</header>
+
+<main>
+<!-- ======================= PREPARAÇÃO ======================= -->
+<section id="tab-prep" class="tab active">
+  <div class="grid2">
+    <div class="card">
+      <h2>Nova música</h2>
+      <label class="drop" id="pDrop">
+        <input type="file" id="pFile" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aac,.wma,.opus" multiple hidden>
+        <div class="dropin"><b>Arraste um ou vários áudios (ou uma pasta) aqui</b><span>ou clique para escolher — mp3, wav, flac, m4a, ogg…</span><em id="pFileName"></em></div>
+      </label>
+      <div class="row2" style="margin-top:8px"><label class="btn up">📁 Escolher uma pasta inteira<input type="file" id="pDir" webkitdirectory directory multiple hidden></label>
+        <label class="chk"><input type="checkbox" id="pAuto" checked> Buscar a letra oficial automaticamente</label>
+        <label class="chk" title="Desligado: ao terminar, a aba volta pronta para a próxima música"><input type="checkbox" id="pAbrirRev"> Abrir a revisão da letra ao terminar</label></div>
+      <p class="hint" id="pLoteHint"></p>
+      <div class="row row3">
+        <label>Artista / banda<input id="pArtist" list="dlArtistas" placeholder="ex.: Billy Idol"></label>
+        <label>Música<input id="pTitle" placeholder="ex.: Rebel Yell"></label>
+        <label>Idioma<select id="pLang"><option value="auto">Detectar</option><option value="pt">🇧🇷 Português</option><option value="en">🇺🇸 Inglês</option><option value="es">🇪🇸 Espanhol</option><option value="fr">🇫🇷 Francês</option><option value="it">🇮🇹 Italiano</option><option value="de">🇩🇪 Alemão</option><option value="ja">🇯🇵 Japonês</option></select></label>
+      </div>
+      <label>Letra oficial <small>(opcional, recomendado: cole a letra do site e ela será sincronizada palavra por palavra com a voz)</small>
+        <textarea id="pLetra" rows="6" placeholder="Cole aqui a letra completa, com os refrões repetidos. Cabeçalhos como [Chorus] e links são removidos automaticamente."></textarea></label>
+      <button class="btn primary wide" id="pGo" style="margin-top:12px">Separar voz e criar legenda</button>
+      <div class="tasks" id="pTasks"></div>
+    </div>
+    <div class="card">
+      <div class="nowbar"><h2>Biblioteca</h2><input id="pSearch" placeholder="Buscar artista ou música…" style="max-width:220px"></div>
+      <div class="row2 bk"><button class="btn mini" id="pBkAll">💾 Backup completo</button>
+        <label class="btn mini up">⬆ Importar backup (.zip)<input type="file" id="pImp" accept=".zip" hidden></label>
+        <label class="chk"><input type="checkbox" id="pImpSub"> substituir existentes</label>
+        <button class="btn mini" id="pDiagGeral">🩺 Diagnóstico de sincronia</button></div>
+      <div id="pList" class="plist"></div>
+    </div>
+  </div>
+  <div class="card hidden" id="pEditor">
+    <h2>Revisar legenda — <span id="pEdTitle"></span></h2>
+    <p class="hint">Corrija o texto à vontade: ao salvar, cada linha alterada recebe os tempos das palavras antigas daquele trecho. Linhas novas podem ficar <b>sem</b> <code>[mm:ss.xx]</code>, e se você colar a letra inteira sem tempos a ferramenta sincroniza tudo. Para fixar um tempo à mão, toque o vocal, ponha o cursor na linha e use ⏱.</p>
+    <div class="verif" id="pVerif">
+      <span>Ouça o vocal e confira o texto ao lado. <b>A letra está correta?</b></span>
+      <button class="btn ok" id="pOk">✅ Sim, está correta</button>
+      <button class="btn bad" id="pBad">❌ Não, buscar letra oficial</button>
+      <span class="vstatus" id="pVStatus"></span>
+    </div>
+    <details class="alinhar" id="pAlDet">
+      <summary>🎯 Letra oficial e realinhamento</summary>
+      <div class="row2"><input id="pBusca" placeholder="Artista - Música"><button class="btn" id="pBuscar">🔎 Buscar letra</button></div>
+      <div class="bmsg hidden" id="pBuscaMsg"></div>
+      <div class="row2 hidden" id="pManual">
+        <button class="btn" id="pLetras">🇧🇷 Abrir no Letras.mus.br</button>
+        <button class="btn" id="pAz">🌐 Abrir no AZLyrics</button>
+        <button class="btn primary" id="pCola">📋 Colar letra copiada e alinhar</button>
+        <label class="btn up">📄 Enviar letra (.txt) ou legenda (.lrc)<input type="file" id="pUp" accept=".txt,.lrc,text/plain" hidden></label>
+      </div>
+      <textarea id="pLetraEd" rows="8" placeholder="Letra oficial completa, com refrões repetidos…"></textarea>
+      <div class="row2"><select id="pLangEd"><option value="auto">Idioma automático</option><option value="pt">🇧🇷 Português</option><option value="en">🇺🇸 Inglês</option><option value="es">🇪🇸 Espanhol</option><option value="fr">🇫🇷 Francês</option><option value="it">🇮🇹 Italiano</option><option value="de">🇩🇪 Alemão</option><option value="ja">🇯🇵 Japonês</option></select>
+      <button class="btn primary" id="pAlign">🎯 Alinhar letra ao vocal</button>
+      <label class="chk" title="Confere o alinhamento com os tempos da transcrição automática e conserta onde divergir. Na 1ª vez pode transcrever a música (20–60 s)."><input type="checkbox" id="pUsarBase" checked> Conferir com a transcrição (mais robusto)</label></div>
+    </details>
+    <div class="edgrid">
+      <textarea id="pLrc" spellcheck="false"></textarea>
+      <div class="edside">
+        <p>Vocal isolado</p><audio id="pVocal" controls preload="none"></audio>
+        <p>Instrumental</p><audio id="pInst" controls preload="none"></audio>
+        <button class="btn" id="pStamp">⏱ Marcar tempo na linha</button>
+        <button class="btn primary" id="pSave">Salvar legenda</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="pDiag">
+    <div class="nowbar"><h2 id="dTit">🩺 Diagnóstico de sincronia</h2>
+      <button class="btn mini" id="dRe">🔄 Reanalisar</button><button class="btn mini" id="dZip">⬇ Pacote para análise</button><button class="btn mini" id="dFechar">✕</button></div>
+    <div id="dGeral"></div>
+    <div id="dMus">
+      <div class="dtop"><div class="ring" id="dNota"><span>--</span></div><div><div id="dResumo" class="hint"></div><div id="dProbs" class="probs"></div></div></div>
+      <h3>Linha do tempo <small>(roxo = voz cantada · amarelo = letra · vermelho = suas marcações · linha = deslocamento local)</small></h3>
+      <canvas id="dCanvas" class="curve"></canvas>
+      <audio id="dAudio" controls preload="none" style="width:100%;margin-top:8px"></audio>
+      <h3>Linhas <small>(clique para ouvir o vocal nesse ponto)</small></h3>
+      <div class="row2"><label class="chk"><input type="checkbox" id="dSoProb" checked> mostrar só ruins/suspeitas</label></div>
+      <div class="tabwrap"><table class="cmp" id="dLinhas"></table></div>
+      <details class="alinhar" style="margin-top:12px"><summary>Dados técnicos (pipeline, alinhamento, sessões)</summary><pre id="dTec" class="tec"></pre></details>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= KARAOKÊ ======================= -->
+<section id="tab-karaoke" class="tab">
+  <div class="kgrid">
+    <aside class="card songs">
+      <h2>Prontas para cantar</h2>
+      <input id="kSearch" placeholder="Buscar artista ou música…">
+      <div class="az" id="kAZ"></div>
+      <div id="kList" class="slist"></div>
+    </aside>
+    <div class="card stage">
+      <div class="nowbar"><h2 id="kTitle">Escolha uma música</h2><span class="badge" id="kLang"></span><span class="time" id="kTime">00:00 / 00:00</span></div>
+      <div id="kWave" class="wave"></div>
+      <div class="lyrics" id="kLyrics"><div class="cur">♪</div></div>
+      <canvas id="kPitch" class="pitchlane"></canvas>
+      <div class="live" id="kLive"></div>
+      <div class="controls">
+        <button class="btn primary big" id="kPlay">▶ Cantar</button>
+        <button class="btn big" id="kStop">■ Parar</button>
+        <label class="chk"><input type="checkbox" id="kRec" checked> Gravar e pontuar</label>
+        <button class="micind" id="kMic" type="button" title="Estado do microfone — clique para testar e configurar o áudio"><span>🎙</span><i><b></b></i><em>não testado</em></button>
+        <label class="slider">Guia vocal<input type="range" id="kGuide" min="0" max="1" step="0.05" value="0"></label>
+        <label class="slider">Instrumental<input type="range" id="kVol" min="0" max="1" step="0.05" value="1"></label>
+        <label class="slider">Sincronia da letra <b class="syncv">0 ms</b><input type="range" class="sync" min="-500" max="500" step="10" value="0"></label>
+        <button class="btn" id="kMixBtn" type="button" disabled title="Cante com “Gravar e pontuar” ligado; depois ouça a sua voz misturada ao instrumental">🎧 Ouvir minha versão</button>
+      </div>
+      <div class="mixbox hidden" id="kMix">
+        <div class="nowbar"><b>🎧 Minha versão — voz + instrumental</b><small id="kMixMsg" class="hint"></small></div>
+        <audio id="kMixAudio" controls style="width:100%;margin:8px 0"></audio>
+        <div class="controls" style="margin:0">
+          <label class="slider">Minha voz <input type="range" id="kMixVoz" min="0" max="2" step="0.05" value="1"></label>
+          <label class="slider">Instrumental <input type="range" id="kMixInst" min="0" max="1.5" step="0.05" value="0.9"></label>
+          <label class="slider">Ajuste de tempo da voz <b id="kMixAjV">0 ms</b><input type="range" id="kMixAj" min="-300" max="300" step="10" value="0"></label>
+          <label class="chk"><input type="checkbox" id="kMixRev" checked> Reverb leve</label>
+          <button class="btn" id="kMixBaixar" type="button">⬇ Baixar .wav</button>
+        </div>
+        <p class="hint">Se a voz soar adiantada ou atrasada, mexa no “Ajuste de tempo”. Com alto-falantes o microfone capta o instrumental junto; use fones.</p>
+      </div>
+      <div class="extras" id="kExtras"></div>
+      <p class="hint">🎧 Use fones de ouvido: assim o microfone capta só a sua voz e a nota fica justa.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ======================= FESTA ======================= -->
+<section id="tab-festa" class="tab">
+  <div class="kgrid">
+    <aside>
+      <div class="card">
+        <h2>🎤 Cantores</h2>
+        <div class="row2"><input id="fNome" placeholder="Nome do cantor"><button class="btn" id="fAddCantor">+</button></div>
+        <div class="chips" id="fCantores"></div>
+      </div>
+      <div class="card">
+        <h2>➕ Adicionar à fila</h2>
+        <label>Música<select id="fSong"></select></label>
+        <label style="margin-top:8px">Quem canta<select id="fCantor"></select></label>
+        <div class="row2"><button class="btn primary" id="fAdd">Adicionar</button><button class="btn" id="fRand">🎲 Uma para cada</button></div>
+        <h3>Playlists</h3>
+        <div class="row2"><select id="fPl"></select><button class="btn" id="fPlAdd">➕ Na fila</button><button class="btn mini" id="fPlDel" title="Excluir playlist">🗑️</button></div>
+        <div class="row2"><input id="fPlNome" placeholder="Nome da nova playlist"><button class="btn" id="fPlSave">💾 Salvar fila</button></div>
+      </div>
+      <div class="card">
+        <div class="nowbar"><h2>📋 Fila</h2><button class="btn mini" id="fLimpar">Limpar</button></div>
+        <div id="fFila" class="fila"></div>
+      </div>
+    </aside>
+    <div>
+      <div class="card stage">
+        <div class="nowbar"><h2 id="fTitle">Monte a fila e comece a festa</h2><span class="badge" id="fLang"></span><span class="time" id="fTime">00:00 / 00:00</span></div>
+        <div class="cantando" id="fCantando"></div>
+        <div id="fWave" class="wave"></div>
+        <div class="countdown hidden" id="fCount"><span id="fCountN">3</span><small></small></div>
+        <div class="fres hidden" id="fRes"></div>
+        <div class="lyrics" id="fLyrics"><div class="cur">🎉</div></div>
+        <canvas id="fPitch" class="pitchlane"></canvas>
+        <div class="live" id="fLive"></div>
+        <div class="controls">
+          <button class="btn primary big" id="fGo">▶ Começar festa</button>
+          <button class="btn big" id="fSkip">⏭ Pular</button>
+          <button class="btn big" id="fStop">■ Parar</button>
+          <label class="slider">Guia vocal<input type="range" id="fGuide" min="0" max="1" step="0.05" value="0"></label>
+          <label class="slider">Sincronia da letra <b class="syncv">0 ms</b><input type="range" class="sync" min="-500" max="500" step="10" value="0"></label>
+        </div>
+        <div class="extras" id="fExtras"></div>
+      </div>
+      <div class="card">
+        <div class="nowbar"><h2>🏆 Placar</h2><button class="btn mini" id="fZerar">Zerar placar</button></div>
+        <div class="tabwrap"><table class="cmp" id="fRanking"></table></div>
+        <h3>Apresentações</h3>
+        <div class="tabwrap"><table class="cmp" id="fHist"></table></div>
+        <p class="hint">As notas da festa não entram no seu histórico pessoal (aba Meu progresso).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= TREINO ======================= -->
+<section id="tab-treino" class="tab">
+  <div class="card opts">
+    <label>Música<select id="tSong"></select></label>
+    <label>Do trecho<select id="tFrom"></select></label>
+    <label>Até<select id="tTo"></select></label>
+    <label>Velocidade<select id="tRate"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
+    <input type="hidden" id="tLangProf" value="pt">
+    <label>Voz<select id="tGen"><option value="feminina">Feminina</option><option value="masculina">Masculina</option></select></label>
+  </div>
+  <div class="card stage">
+    <div class="nowbar"><h2 id="tTitle">Escolha uma música</h2><span class="badge" id="tLang"></span><span class="time" id="tTime">00:00 / 00:00</span></div>
+    <div id="tWave" class="wave"></div>
+    <div class="lyrics" id="tLyrics"><div class="cur">♪</div></div>
+    <canvas id="tPitch" class="pitchlane"></canvas>
+      <div class="live" id="tLive"></div>
+    <div class="controls">
+      <button class="btn primary big" id="tSing">▶ Cantar trecho</button>
+      <button class="btn big" id="tStop">■ Parar e analisar</button>
+      <label class="slider">Guia vocal<input type="range" id="tGuide" min="0" max="1" step="0.05" value="0.35"></label>
+      <label class="slider">Sincronia da letra <b class="syncv">0 ms</b><input type="range" class="sync" min="-500" max="500" step="10" value="0"></label>
+      <label>Demonstrar linha<select id="tDemoLine"></select></label>
+      <button class="btn" id="tDemo">🎧 Demonstração da IA</button>
+      <button class="btn" id="tSpeak" disabled>🗣️ Ouvir professor</button>
+    </div>
+    <div class="extras" id="tExtras"></div>
+    <audio id="tAudio" controls class="hidden"></audio>
+  </div>
+  <div class="card hidden" id="tResult">
+    <div class="tres">
+      <div id="tScore"></div>
+      <div><h3>Professor</h3><div id="tCoach" class="coach"></div></div>
+    </div>
+    <h3>Sua melodia × original</h3>
+    <canvas id="tCurve" class="curve"></canvas>
+    <div class="legend"><span class="lr">original</span><span class="lu">você</span></div>
+    <div id="tDeep" class="deep"></div>
+    <h3>Nota por linha <small>(clique para treinar)</small></h3>
+    <div id="tLines" class="lines"></div>
+  </div>
+</section>
+
+<!-- ======================= APRENDENDO A CANTAR ======================= -->
+<section id="tab-aula" class="tab nivel-iniciante">
+  <div class="card">
+    <h2>Seu nível</h2>
+    <div class="niveis">
+      <button class="nivel on" data-n="iniciante"><b>🌱 Iniciante</b><span>Explicações simples, trechos curtos, música mais lenta e guia vocal ligado.</span></button>
+      <button class="nivel" data-n="praticante"><b>🎯 Praticante</b><span>Técnica explicada, trechos médios, foco em saltos, ar e ritmo.</span></button>
+      <button class="nivel" data-n="veterano"><b>🏆 Veterano</b><span>Linguagem técnica, sem guia, métricas em cents, registros e interpretação.</span></button>
+    </div>
+    <div class="aopts">
+      <label>Música<select id="aSong"></select></label>
+      <button class="btn" id="aRand">🎲 Professor escolhe</button>
+      <input type="hidden" id="aLangProf" value="pt">
+      <label>Voz<select id="aGen"><option value="feminina">Feminina</option><option value="masculina">Masculina</option></select></label>
+      <button class="btn primary big" id="aStart">📚 Começar aula</button>
+    </div>
+    <p class="hint" id="aPerfil"></p>
+  </div>
+
+  <div id="aAula" class="hidden">
+    <div class="card">
+      <div class="nowbar"><h2>🎼 Análise da música</h2><button class="btn" id="aOuvirVisao">🗣️ Ouvir o professor</button></div>
+      <div class="deep" id="aAnalise"></div>
+      <p class="coach" id="aVisao"></p>
+      <p class="av-ini hint">💡 Dica: cante em pé, ombros soltos, e respire pela barriga — imagine encher uma bexiga na cintura.</p>
+    </div>
+
+    <div class="card">
+      <div class="nowbar"><h2>🔥 Aquecimento</h2><button class="btn primary" id="aAquec">▶ Aquecimento guiado</button></div>
+      <ul class="tips" id="aAquecLista"></ul>
+      <audio id="aAudio" controls class="hidden"></audio>
+    </div>
+
+    <div class="card stage">
+      <div class="nowbar"><h2 id="aTitle">—</h2><span class="badge" id="aLang"></span><span class="time" id="aTime">00:00 / 00:00</span></div>
+      <div class="progress"><div class="bar"><i id="aProg"></i></div><span id="aProgTxt"></span></div>
+      <div id="aWave" class="wave"></div>
+      <div class="licao hidden" id="aLicao"></div>
+      <div class="countdown hidden" id="aCount"><span id="aCountN">3</span><small>Prepare-se: respire fundo pela barriga</small></div>
+      <div class="lyrics" id="aLyrics"><div class="cur">♪</div></div>
+      <canvas id="aPitch" class="pitchlane"></canvas>
+      <div class="live" id="aLive"></div>
+      <div class="controls">
+        <label class="slider">Guia vocal<input type="range" id="aGuide" min="0" max="1" step="0.05" value="0.6"></label>
+        <label>Velocidade<select id="aRate"><option value="1">100%</option><option value="0.9">90%</option><option value="0.8">80%</option><option value="0.7">70%</option></select></label>
+        <label class="slider">Sincronia da letra <b class="syncv">0 ms</b><input type="range" class="sync" min="-500" max="500" step="10" value="0"></label>
+        <button class="btn big" id="aStop">■ Parar</button>
+      </div>
+      <div class="extras" id="aExtras"></div>
+    </div>
+
+    <div id="aPassos"></div>
+    <div class="card"><h3>🎯 Dica final do professor</h3><p class="coach" id="aFinal"></p></div>
+  </div>
+</section>
+
+<!-- ======================= MEU PROGRESSO ======================= -->
+<section id="tab-progresso" class="tab">
+  <div class="kpis" id="gKpis"></div>
+  <div class="grid2">
+    <div class="card"><h2>Evolução geral</h2><canvas class="curve" id="gSerie"></canvas><p class="hint">Cada ponto é uma tentativa avaliada (Karaokê, Treino ou Aula), em ordem cronológica.</p></div>
+    <div class="card"><h2>Suas habilidades</h2><div id="gSub" class="bars"></div><p class="hint" id="gDica"></p></div>
+  </div>
+  <div class="card">
+    <h2>Guia comparativo por música</h2>
+    <div class="tabwrap"><table class="cmp" id="gTab"></table></div>
+    <p class="hint">Evolução = média das 3 últimas notas − média das 3 primeiras. Clique numa música para ver o histórico completo.</p>
+  </div>
+  <div class="card hidden" id="gDet">
+    <div class="nowbar"><h2 id="gDetTit"></h2>
+      <select id="gModo" style="width:auto"><option value="">Todos os modos</option><option value="karaoke">Karaokê</option><option value="treino">Treino</option><option value="aula">Aula</option></select>
+      <button class="btn" id="gZerar">🗑️ Zerar histórico</button></div>
+    <canvas class="curve big" id="gHist"></canvas>
+    <div class="legend" id="gLeg"></div>
+    <div class="tabwrap"><table class="cmp" id="gTent"></table></div>
+  </div>
+</section>
+
+<!-- ======================= ÁUDIO (testes e configuração) ======================= -->
+<section id="tab-audio" class="tab">
+  <div class="card au-resumo" id="auResumo">
+    <div><h2>🎚️ Teste e configuração de áudio</h2>
+      <p class="hint" style="margin:0">Faça este teste antes de cantar: ele confirma que o microfone abre, que a sua voz chega com volume bom, que a afinação é detectada e que o servidor entende a gravação. <b>Use fones de ouvido.</b></p></div>
+    <div class="row2" style="margin:0"><button class="btn primary big" id="auTestar">▶ Testar tudo</button></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>🎙 Microfone</h2>
+      <label>Entrada (microfone)<select id="auEntrada"></select></label>
+      <div class="row2"><button class="btn primary" id="auLigar">Ativar e ver o nível</button><button class="btn" id="auLista">🔄 Atualizar lista</button><button class="btn" id="auVarrer" title="Abre todos os microfones ao mesmo tempo, você fala, e a ferramenta mostra qual deles escuta você">🔎 Qual microfone me escuta?</button></div>
+      <div class="vu" id="auVu"><i id="auVuBar"></i><b id="auVuPico"></b><span class="z" style="left:50%"></span><span class="z" style="left:86%"></span></div>
+      <div class="vul"><span id="auDb">— dB</span><span id="auEstado" class="est">microfone desligado</span></div>
+      <div class="afin"><div class="nota" id="auNota">—</div><div class="agulha"><i id="auAg"></i></div><small id="auCents">cante uma nota longa: “aaaah”</small></div>
+      <div class="auSl">
+        <label>Ganho de entrada <b id="auGanhoV">0 dB</b><input type="range" id="auGanho" min="-12" max="30" step="1" value="0"></label>
+        <label>Sensibilidade da detecção <b id="auSensV"></b><input type="range" id="auSens" min="0" max="100" step="1" value="40"></label>
+      </div>
+      <div class="row2"><button class="btn" id="auCalibrar" title="Mede o ruído da sala e a sua voz e ajusta ganho e sensibilidade">🎯 Calibrar automaticamente (6 s)</button></div>
+      <p class="hint" id="auCalMsg"></p>
+      <details><summary>Opções avançadas do navegador</summary>
+        <label class="chk"><input type="checkbox" id="auEco"> Cancelamento de eco <small>(só se usar alto-falantes; distorce a voz)</small></label>
+        <label class="chk"><input type="checkbox" id="auRuido"> Supressão de ruído <small>(pode cortar notas longas)</small></label>
+        <label class="chk"><input type="checkbox" id="auAgc"> Ganho automático do navegador <small>(deixe desligado: atrapalha a nota de dinâmica)</small></label>
+      </details>
+      <div id="auVarrerRes"></div>
+    </div>
+    <div class="card">
+      <h2>🔊 Saída (fones / alto-falantes)</h2>
+      <label>Saída de som<select id="auSaida"></select></label>
+      <div class="row2"><button class="btn" id="auTom">🔔 Tom de teste (esquerdo → direito)</button><button class="btn" id="auLat" title="Toca um estalo e mede em quanto tempo o microfone o escuta. Precisa de alto-falante (ou fone vazando som).">📏 Medir latência</button></div>
+      <p class="hint" id="auSaidaMsg"></p>
+      <div class="deep" id="auInfo"></div>
+      <h3>Gravação de teste</h3>
+      <div class="row2"><button class="btn" id="auGrav">⏺ Gravar 5 s e ouvir</button></div>
+      <audio id="auAudio" controls class="hidden" style="width:100%;margin-top:8px"></audio>
+      <p class="hint" id="auGravMsg"></p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>✔ Resultado do teste</h2>
+    <div id="auCheck" class="check"><p class="hint">Clique em <b>▶ Testar tudo</b>. Você vai ficar 2 s em silêncio e depois cantar “aaaah” por 4 s.</p></div>
+    <div class="auFase hidden" id="auFase"></div>
+  </div>
+</section>
+</main>
+
+<datalist id="dlArtistas"></datalist>
+<div class="modal hidden" id="infoModal"><div class="mcard"><button class="x" data-close>✕</button><h2>Artista e nome da música</h2>
+  <p class="hint">Os arquivos serão movidos para <code>musicas/&lt;artista&gt;/&lt;música&gt;/</code>. O histórico de notas é mantido.</p>
+  <label>Artista / banda<input id="iArtist" list="dlArtistas"></label>
+  <label style="margin-top:10px">Música<input id="iTitle"></label>
+  <div class="row2" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="iSave">Salvar</button></div>
+</div></div>
+<div class="modal hidden" id="cfgModal"><div class="mcard"><button class="x" data-cfgclose>✕</button><h2>⚙ Configurações</h2>
+  <div id="cfgHw" class="deep"></div>
+  <h3>Onde rodar os modelos de IA</h3>
+  <div class="niveis cfgdev">
+    <label class="nivel"><input type="radio" name="cfgDev" value="auto"><b>⚙️ Automático</b><span>Usa a placa NVIDIA (VRAM) se houver; senão, CPU e RAM.</span></label>
+    <label class="nivel"><input type="radio" name="cfgDev" value="gpu"><b>⚡ GPU (VRAM)</b><span>Mais rápido. Exige placa NVIDIA com CUDA.</span></label>
+    <label class="nivel"><input type="radio" name="cfgDev" value="cpu"><b>🧠 CPU (RAM)</b><span>Funciona em qualquer PC. Preparar uma música leva de 3 a 10× mais tempo.</span></label>
+  </div>
+  <div class="row3 row" style="margin-top:14px">
+    <label>Modelo do professor (Ollama)<select id="cfgLlm"><option value="qwen2.5:7b">qwen2.5:7b — melhor (≈5 GB)</option><option value="qwen2.5:3b">qwen2.5:3b — rápido em CPU (≈2 GB)</option><option value="qwen2.5:1.5b">qwen2.5:1.5b — mínimo (≈1 GB)</option></select></label>
+    <label>Whisper no modo CPU<select id="cfgWhisper"><option value="small">small — rápido</option><option value="medium">medium — equilibrado</option><option value="large-v3-turbo">large-v3-turbo — mais preciso</option></select></label>
+    <label>Núcleos da CPU<input type="number" id="cfgThreads" min="0" max="64" placeholder="0 = automático"></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="cfgLiberar"> Liberar a VRAM do professor (Ollama) antes de preparar uma música</label>
+  <p class="hint" id="cfgAviso"></p>
+  <div class="row2" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-cfgclose>Cancelar</button><button class="btn primary" id="cfgSalvar">Salvar</button></div>
+</div></div>
+<div class="modal hidden" id="scoreModal"><div class="mcard"><button class="x" id="mClose">✕</button><h2 id="mTitle">Sua pontuação</h2><div id="mBody"></div></div></div>
+<div id="toast"></div>
+
+<script src="/static/vendor/wavesurfer.min.js"></script>
+<script>window.WaveSurfer || document.write('<script src="https://unpkg.com/wavesurfer.js@7/dist/wavesurfer.min.js"><\/script>')</script>
+<script src="/static/app.js"></script>
+<script src="/static/audio.js"></script>
+</body>
+</html>
